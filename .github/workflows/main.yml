@@ -17,12 +17,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - name: Unzip
-        run: unzip -q AURA-voice-fixed*.zip -d build-src
-      - name: Build APK
-        run: gradle -p build-src/Aura-Ai-main --no-daemon assembleDebug
+      - name: Find project and build APK
+        run: |
+          DIR=""
+          while read -r f; do
+            d=$(dirname "$f")
+            [ -f "$d/wake.js" ] || DIR="${d%/app/src/main/assets}"
+          done < <(find . -path '*/app/src/main/assets/handsfree.js')
+          if [ -z "$DIR" ]; then
+            echo "Fixed project not found. Upload the extracted AURA-voice-fixed folder."
+            exit 1
+          fi
+          echo "Building from $DIR"
+          gradle -p "$DIR" --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: AURA-debug-APK
-          path: build-src/Aura-Ai-main/app/build/outputs/apk/debug/app-debug.apk
+          path: '**/app/build/outputs/apk/debug/app-debug.apk'
           if-no-files-found: error
